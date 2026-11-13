@@ -1,0 +1,4 @@
+(sym_lib_table
+	(version 7)
+	(lib (name "MH_ics") (type "KiCad") (uri "${KIPRJMOD}/../kicad-lib/ics/MH_ics.kicad_sym") (options "") (descr ""))
+)

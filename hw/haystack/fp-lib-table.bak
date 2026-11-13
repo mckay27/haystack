@@ -1,0 +1,4 @@
+(fp_lib_table
+	(version 7)
+	(lib (name "MH_connectors") (type "KiCad") (uri "${KIPRJMOD}/../kicad-lib/connectors/MH_connectors.pretty") (options "") (descr ""))
+)

@@ -1,0 +1,3 @@
+[submodule "hw/kicad-lib"]
+	path = hw/kicad-lib
+	url = git@github.com:mckay27/kicad-lib.git
