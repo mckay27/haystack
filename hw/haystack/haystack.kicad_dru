@@ -21,7 +21,7 @@
 (rule "Minimum Silkscreen Text Size"
 	(layer "?.Silkscreen")
 	(condition "A.Type == 'Text' || A.Type == 'Text Box'")
-	(constraint text_thickness (min 0.153mm))
+	(constraint text_thickness (min 0.15mm))
 	(constraint text_height (min 1mm))
 )
 
@@ -71,8 +71,13 @@
 
 (rule "Annular Ring Width (PTH)"
 	(layer outer)
-	(condition "A.isPlated()")
+	(condition "A.Type == 'pad' && A.isPlated() && A.Fabrication_Property != 'Heatsink pad'")
 	(constraint annular_width (min 0.20mm))
+)
+
+(rule "Via Annular Ring"
+	(condition "A.Type == 'via'")
+	(constraint annular_width (min 0.05mm))
 )
 
 (rule "Annular Ring Width (NPTH)"

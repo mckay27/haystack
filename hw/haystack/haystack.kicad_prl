@@ -9,6 +9,7 @@
     "net_color_mode": 1,
     "opacity": {
       "images": 0.6,
+      "outside_group": 1.0,
       "pads": 1.0,
       "shapes": 1.0,
       "tracks": 1.0,
@@ -17,18 +18,18 @@
     },
     "prototype_zone_fills": false,
     "selection_filter": {
-      "dimensions": true,
-      "footprints": true,
-      "graphics": true,
-      "gridItems": true,
-      "keepouts": true,
-      "lockedItems": true,
-      "otherItems": true,
-      "pads": true,
-      "text": true,
+      "dimensions": false,
+      "footprints": false,
+      "graphics": false,
+      "gridItems": false,
+      "keepouts": false,
+      "lockedItems": false,
+      "otherItems": false,
+      "pads": false,
+      "text": false,
       "tracks": true,
-      "vias": true,
-      "zones": true
+      "vias": false,
+      "zones": false
     },
     "visible_items": [
       "vias",
@@ -133,6 +134,16 @@
       "symbols": true,
       "text": true,
       "wires": true
+    }
+  },
+  "workspace": {
+    "bases": {},
+    "disabled_here": false,
+    "items": {},
+    "items_binding": {
+      "backend": "",
+      "binding": "",
+      "workspace_id": ""
     }
   }
 }

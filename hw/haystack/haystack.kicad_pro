@@ -162,10 +162,410 @@
           "width": 0.0
         }
       ],
-      "drc_exclusions": [],
+      "drc_exclusions": [
+        {
+          "marker": {
+            "error_type": "DRCET_STARVED_THERMAL",
+            "items": [
+              {
+                "value": "f0c2fcc0-ca39-463c-8fd9-867570118cb8"
+              },
+              {
+                "value": "67bffdd3-849f-4357-8375-5f4f38e8504f"
+              }
+            ],
+            "layer": "BL_F_Cu",
+            "marker_type": "MT_DRC",
+            "position": {
+              "x_nm": "90000000",
+              "y_nm": "93575000"
+            }
+          }
+        },
+        {
+          "marker": {
+            "error_type": "DRCET_STARVED_THERMAL",
+            "items": [
+              {
+                "value": "f0c2fcc0-ca39-463c-8fd9-867570118cb8"
+              },
+              {
+                "value": "361a73ea-12f0-4ee0-9383-a0fb4fec66bf"
+              }
+            ],
+            "layer": "BL_F_Cu",
+            "marker_type": "MT_DRC",
+            "position": {
+              "x_nm": "104450000",
+              "y_nm": "104750000"
+            }
+          }
+        },
+        {
+          "marker": {
+            "error_type": "DRCET_STARVED_THERMAL",
+            "items": [
+              {
+                "value": "f0c2fcc0-ca39-463c-8fd9-867570118cb8"
+              },
+              {
+                "value": "f01c18f6-ba37-41c7-98dd-b873bd0cb056"
+              }
+            ],
+            "layer": "BL_F_Cu",
+            "marker_type": "MT_DRC",
+            "position": {
+              "x_nm": "104450000",
+              "y_nm": "105500000"
+            }
+          }
+        },
+        {
+          "marker": {
+            "error_type": "DRCET_STARVED_THERMAL",
+            "items": [
+              {
+                "value": "f0c2fcc0-ca39-463c-8fd9-867570118cb8"
+              },
+              {
+                "value": "f01c18f6-ba37-41c7-98dd-b873bd0cb056"
+              }
+            ],
+            "layer": "BL_B_Cu",
+            "marker_type": "MT_DRC",
+            "position": {
+              "x_nm": "104450000",
+              "y_nm": "105500000"
+            }
+          }
+        },
+        {
+          "marker": {
+            "error_type": "DRCET_STARVED_THERMAL",
+            "items": [
+              {
+                "value": "f0c2fcc0-ca39-463c-8fd9-867570118cb8"
+              },
+              {
+                "value": "f9767e5b-1906-44d8-96d2-574922a16f7d"
+              }
+            ],
+            "layer": "BL_F_Cu",
+            "marker_type": "MT_DRC",
+            "position": {
+              "x_nm": "86210000",
+              "y_nm": "104587500"
+            }
+          }
+        },
+        {
+          "marker": {
+            "error_type": "DRCET_STARVED_THERMAL",
+            "items": [
+              {
+                "value": "f0c2fcc0-ca39-463c-8fd9-867570118cb8"
+              },
+              {
+                "value": "b1914040-dec0-48e8-97fc-b4d1f5e40b67"
+              }
+            ],
+            "layer": "BL_F_Cu",
+            "marker_type": "MT_DRC",
+            "position": {
+              "x_nm": "105825000",
+              "y_nm": "98750000"
+            }
+          }
+        },
+        {
+          "marker": {
+            "error_type": "DRCET_STARVED_THERMAL",
+            "items": [
+              {
+                "value": "f0c2fcc0-ca39-463c-8fd9-867570118cb8"
+              },
+              {
+                "value": "86d03206-9dc4-4570-a591-e403cd5a7b24"
+              }
+            ],
+            "layer": "BL_F_Cu",
+            "marker_type": "MT_DRC",
+            "position": {
+              "x_nm": "103750000",
+              "y_nm": "106250000"
+            }
+          }
+        },
+        {
+          "marker": {
+            "error_type": "DRCET_STARVED_THERMAL",
+            "items": [
+              {
+                "value": "f0c2fcc0-ca39-463c-8fd9-867570118cb8"
+              },
+              {
+                "value": "68256adc-00dd-453f-b173-ac5e13a84f94"
+              }
+            ],
+            "layer": "BL_F_Cu",
+            "marker_type": "MT_DRC",
+            "position": {
+              "x_nm": "103750000",
+              "y_nm": "104750000"
+            }
+          }
+        },
+        {
+          "marker": {
+            "error_type": "DRCET_STARVED_THERMAL",
+            "items": [
+              {
+                "value": "f0c2fcc0-ca39-463c-8fd9-867570118cb8"
+              },
+              {
+                "value": "0d7680f0-50cb-420e-b982-6ef76ba8929d"
+              }
+            ],
+            "layer": "BL_F_Cu",
+            "marker_type": "MT_DRC",
+            "position": {
+              "x_nm": "103750000",
+              "y_nm": "105500000"
+            }
+          }
+        },
+        {
+          "marker": {
+            "error_type": "DRCET_SILK_MASK_CLEARANCE",
+            "items": [
+              {
+                "value": "90261dde-96de-4ddc-a468-1f6d67e58ea9"
+              },
+              {
+                "value": "ac0f2dd6-fb3f-466f-884e-dd349cc48bdd"
+              }
+            ],
+            "marker_type": "MT_DRC",
+            "position": {
+              "x_nm": "161400074",
+              "y_nm": "99719046"
+            }
+          }
+        },
+        {
+          "marker": {
+            "error_type": "DRCET_SILK_MASK_CLEARANCE",
+            "items": [
+              {
+                "value": "90261dde-96de-4ddc-a468-1f6d67e58ea9"
+              },
+              {
+                "value": "221077db-db14-468b-8901-5d44f3e14dd8"
+              }
+            ],
+            "marker_type": "MT_DRC",
+            "position": {
+              "x_nm": "161400074",
+              "y_nm": "100318972"
+            }
+          }
+        },
+        {
+          "marker": {
+            "error_type": "DRCET_SILK_MASK_CLEARANCE",
+            "items": [
+              {
+                "value": "b911d24a-87c4-43e0-984d-16761358486f"
+              },
+              {
+                "value": "c7c7344b-bcfc-41e6-817c-bef3fa206929"
+              }
+            ],
+            "marker_type": "MT_DRC",
+            "position": {
+              "x_nm": "159450000",
+              "y_nm": "97000000"
+            }
+          }
+        },
+        {
+          "marker": {
+            "error_type": "DRCET_SILK_MASK_CLEARANCE",
+            "items": [
+              {
+                "value": "f6667308-2bd2-4d88-ad45-55a88c2b1bc2"
+              },
+              {
+                "value": "39b058d5-9ed2-4b37-8a18-b70ca2c89caf"
+              }
+            ],
+            "marker_type": "MT_DRC",
+            "position": {
+              "x_nm": "159450000",
+              "y_nm": "103000000"
+            }
+          }
+        },
+        {
+          "marker": {
+            "error_type": "DRCET_SILK_MASK_CLEARANCE",
+            "items": [
+              {
+                "value": "00c88212-0393-4271-83e1-9099c417c87a"
+              },
+              {
+                "value": "c7c7344b-bcfc-41e6-817c-bef3fa206929"
+              }
+            ],
+            "marker_type": "MT_DRC",
+            "position": {
+              "x_nm": "159000000",
+              "y_nm": "97450000"
+            }
+          }
+        },
+        {
+          "marker": {
+            "error_type": "DRCET_SILK_MASK_CLEARANCE",
+            "items": [
+              {
+                "value": "fec708c2-bb5e-4244-a495-f3aa14c75849"
+              },
+              {
+                "value": "39b058d5-9ed2-4b37-8a18-b70ca2c89caf"
+              }
+            ],
+            "marker_type": "MT_DRC",
+            "position": {
+              "x_nm": "159000000",
+              "y_nm": "102550000"
+            }
+          }
+        },
+        {
+          "marker": {
+            "error_type": "DRCET_SILK_MASK_CLEARANCE",
+            "items": [
+              {
+                "value": "0efcca39-7684-47d3-b418-38c9bba0a0dd"
+              },
+              {
+                "value": "44bb1e29-2b40-473f-a919-6262c9865892"
+              }
+            ],
+            "marker_type": "MT_DRC",
+            "position": {
+              "x_nm": "165000000",
+              "y_nm": "97450000"
+            }
+          }
+        },
+        {
+          "marker": {
+            "error_type": "DRCET_SILK_MASK_CLEARANCE",
+            "items": [
+              {
+                "value": "6ded3b99-70ca-43ce-b51e-233451de08fe"
+              },
+              {
+                "value": "8252e2c2-9407-43de-9689-1c1920cad06c"
+              }
+            ],
+            "marker_type": "MT_DRC",
+            "position": {
+              "x_nm": "165000000",
+              "y_nm": "102550000"
+            }
+          }
+        },
+        {
+          "marker": {
+            "error_type": "DRCET_SILK_MASK_CLEARANCE",
+            "items": [
+              {
+                "value": "de25023c-7b58-425b-ab1a-092c81319db9"
+              },
+              {
+                "value": "44bb1e29-2b40-473f-a919-6262c9865892"
+              }
+            ],
+            "marker_type": "MT_DRC",
+            "position": {
+              "x_nm": "164550000",
+              "y_nm": "97000000"
+            }
+          }
+        },
+        {
+          "marker": {
+            "error_type": "DRCET_SILK_MASK_CLEARANCE",
+            "items": [
+              {
+                "value": "5210a1f5-5fe9-4682-b898-4e44518ee989"
+              },
+              {
+                "value": "8252e2c2-9407-43de-9689-1c1920cad06c"
+              }
+            ],
+            "marker_type": "MT_DRC",
+            "position": {
+              "x_nm": "164550000",
+              "y_nm": "103000000"
+            }
+          }
+        },
+        {
+          "marker": {
+            "error_type": "DRCET_SILK_MASK_CLEARANCE",
+            "items": [
+              {
+                "value": "90261dde-96de-4ddc-a468-1f6d67e58ea9"
+              },
+              {
+                "value": "a2255430-8542-4dc8-8695-0a7579434d56"
+              }
+            ],
+            "marker_type": "MT_DRC",
+            "position": {
+              "x_nm": "162599925",
+              "y_nm": "100356467"
+            }
+          }
+        },
+        {
+          "marker": {
+            "error_type": "DRCET_FOOTPRINT_TYPE_MISMATCH",
+            "items": [
+              {
+                "value": "97e5700c-0cc4-4297-8457-f66d08eed8f6"
+              }
+            ],
+            "marker_type": "MT_DRC",
+            "position": {
+              "x_nm": "110175000",
+              "y_nm": "100000000"
+            }
+          }
+        },
+        {
+          "marker": {
+            "error_type": "DRCET_FOOTPRINT_TYPE_MISMATCH",
+            "items": [
+              {
+                "value": "7b37a817-6323-4707-b308-edaf025d1e38"
+              }
+            ],
+            "marker_type": "MT_DRC",
+            "position": {
+              "x_nm": "83010000",
+              "y_nm": "109562500"
+            }
+          }
+        }
+      ],
       "meta": {
         "filename": "board_design_settings.json",
-        "version": 3
+        "version": 4
       },
       "rule_severities": {
         "annular_width": "error",
@@ -173,6 +573,7 @@
         "clearance": "error",
         "connection_width": "warning",
         "copper_edge_clearance": "error",
+        "copper_outside_board": "warning",
         "copper_sliver": "warning",
         "courtyards_overlap": "error",
         "creepage": "error",
@@ -189,7 +590,6 @@
         "footprint_type_mismatch": "error",
         "hole_aspect_ratio": "error",
         "hole_clearance": "error",
-        "hole_near_hole": "error",
         "hole_to_hole": "error",
         "holes_co_located": "warning",
         "invalid_outline": "error",
@@ -199,10 +599,12 @@
         "length_out_of_range": "error",
         "lib_footprint_issues": "warning",
         "lib_footprint_mismatch": "warning",
+        "line_width": "warning",
         "malformed_courtyard": "error",
         "malformed_microvia_stack_span": "error",
         "microvia_crosses_core": "warning",
         "microvia_drill_out_of_range": "error",
+        "microvia_spans_dielectrics": "warning",
         "microvia_stack_depth": "error",
         "microvia_stack_not_filled": "warning",
         "mirrored_text_on_front_layer": "warning",
@@ -226,7 +628,6 @@
         "starved_thermal": "error",
         "text_height": "warning",
         "text_on_edge_cuts": "error",
-        "text_thickness": "warning",
         "through_hole_pad_without_hole": "error",
         "too_many_vias": "error",
         "track_angle": "error",
@@ -244,8 +645,6 @@
         "via_stitch_overlap": "error",
         "zones_intersect": "error"
       },
-      "rule_severitieslegacy_courtyards_overlap": true,
-      "rule_severitieslegacy_no_courtyard_defined": true,
       "rules": {
         "allow_blind_buried_vias": false,
         "allow_microvias": false,
@@ -260,8 +659,8 @@
         "min_microvia_drill": 0.1,
         "min_resolved_spokes": 2,
         "min_silk_clearance": 0.0,
+        "min_silk_line_width": 0.12,
         "min_text_height": 0.1,
-        "min_text_thickness": 0.153,
         "min_through_hole_diameter": 0.15,
         "min_track_width": 0.1,
         "min_via_annular_width": 0.15,
@@ -448,7 +847,122 @@
     "equivalence_files": []
   },
   "erc": {
-    "erc_exclusions": [],
+    "erc_exclusions": [
+      {
+        "marker": {
+          "aux_item_sheet_path": {
+            "path": [
+              {
+                "value": "e63e39d7-6ac0-4ffd-8aa3-1841a4541b55"
+              }
+            ]
+          },
+          "error_type": "ERCET_PIN_TO_PIN_WARNING",
+          "items": [
+            {
+              "value": "02bfdca3-a5a6-47d6-95f1-bd02de4b5fe1"
+            },
+            {
+              "value": "b721aee8-5af0-4706-9111-3b2f376f06ed"
+            }
+          ],
+          "main_item_sheet_path": {
+            "path": [
+              {
+                "value": "e63e39d7-6ac0-4ffd-8aa3-1841a4541b55"
+              }
+            ]
+          },
+          "position": {
+            "x_nm": "109220000",
+            "y_nm": "191770000"
+          },
+          "sheet_specific_path": {
+            "path": [
+              {
+                "value": "e63e39d7-6ac0-4ffd-8aa3-1841a4541b55"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "marker": {
+          "aux_item_sheet_path": {
+            "path": [
+              {
+                "value": "e63e39d7-6ac0-4ffd-8aa3-1841a4541b55"
+              }
+            ]
+          },
+          "error_type": "ERCET_PIN_TO_PIN_WARNING",
+          "items": [
+            {
+              "value": "0e7bd432-ada6-4e3a-b6c0-f7e0caf070c3"
+            },
+            {
+              "value": "47ac9573-2c0f-4a1b-b1bb-6d82307b0356"
+            }
+          ],
+          "main_item_sheet_path": {
+            "path": [
+              {
+                "value": "e63e39d7-6ac0-4ffd-8aa3-1841a4541b55"
+              }
+            ]
+          },
+          "position": {
+            "x_nm": "129540000",
+            "y_nm": "191770000"
+          },
+          "sheet_specific_path": {
+            "path": [
+              {
+                "value": "e63e39d7-6ac0-4ffd-8aa3-1841a4541b55"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "marker": {
+          "aux_item_sheet_path": {
+            "path": [
+              {
+                "value": "e63e39d7-6ac0-4ffd-8aa3-1841a4541b55"
+              }
+            ]
+          },
+          "error_type": "ERCET_PIN_TO_PIN_ERROR",
+          "items": [
+            {
+              "value": "9445c6f8-a81e-4ce5-a3b1-bfabfe162a33"
+            },
+            {
+              "value": "a78125b6-2ed3-4e53-b9ac-01ebbb9c9c35"
+            }
+          ],
+          "main_item_sheet_path": {
+            "path": [
+              {
+                "value": "e63e39d7-6ac0-4ffd-8aa3-1841a4541b55"
+              }
+            ]
+          },
+          "position": {
+            "x_nm": "219710000",
+            "y_nm": "118110000"
+          },
+          "sheet_specific_path": {
+            "path": [
+              {
+                "value": "e63e39d7-6ac0-4ffd-8aa3-1841a4541b55"
+              }
+            ]
+          }
+        }
+      }
+    ],
     "meta": {
       "version": 1
     },
@@ -632,7 +1146,9 @@
       "different_unit_net": "error",
       "duplicate_reference": "error",
       "duplicate_sheet_names": "error",
+      "duplicate_sheet_suffix": "error",
       "empty_label_name": "error",
+      "empty_power_value": "error",
       "endpoint_off_grid": "warning",
       "extra_units": "error",
       "field_name_whitespace": "warning",
@@ -645,6 +1161,7 @@
       "isolated_pin_label": "warning",
       "label_dangling": "error",
       "label_multiple_wires": "warning",
+      "lib_part_not_released": "warning",
       "lib_symbol_issues": "warning",
       "lib_symbol_mismatch": "warning",
       "missing_bidi_pin": "warning",
@@ -663,6 +1180,7 @@
       "pin_not_driven": "error",
       "pin_to_pin": "error",
       "power_pin_not_driven": "error",
+      "ref_suffix_mismatch": "warning",
       "same_local_global_label": "warning",
       "same_local_global_power": "warning",
       "similar_label_and_power": "warning",
@@ -742,7 +1260,9 @@
   "schematic": {
     "annotate_start_num": 0,
     "annotation": {
+      "increment_pasted_suffix": true,
       "method": 0,
+      "reused_sheet_suffixes": false,
       "sort_order": 0
     },
     "bom_export_filename": "",
@@ -984,6 +1504,7 @@
         "version": 0
       },
       "model_mode": 0,
+      "options": {},
       "workbook_filename": ""
     },
     "page_layout_descr_file": "default.kicad_wks",
@@ -1005,7 +1526,7 @@
         "uuid": "e63e39d7-6ac0-4ffd-8aa3-1841a4541b55"
       }
     ],
-    "used_designators": "#PWR1-50,B1-3,BT1,C1-10,D1-2,H1-7,J1-3,L1,LED1,R1-19,S1,SW1-4,TP1-3,U1-10,Y1",
+    "used_designators": "#FLG1-5,#PWR1-55,B1-3,BT1,C1-12,D1-2,H1-7,J1-3,L1,LED1,R1-20,S1,SW1-4,TP1-3,U1-10,Y1",
     "variants": []
   },
   "sheets": [
@@ -1020,5 +1541,11 @@
       "version": 2
     },
     "tuning_profiles_impedance_geometric": []
+  },
+  "workspace": {
+    "backend": "",
+    "binding": "",
+    "library_sources": [],
+    "workspace_id": ""
   }
 }
