@@ -39,10 +39,10 @@ jobs:
     env:
       HAYSTACK_BOARD: ${{ matrix.board }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Cache managed components
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: fw/managed_components
           key: idf-components-${{ hashFiles('fw/dependencies.lock') }}
@@ -72,7 +72,7 @@ jobs:
             --out "$out/haystack-${HAYSTACK_BOARD}-${ver}.ota" "${index_args[@]}"
           ls -la "$out"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: fw-${{ matrix.board }}
           path: fw/dist/${{ matrix.board }}/

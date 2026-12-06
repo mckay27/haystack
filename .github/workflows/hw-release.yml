@@ -21,7 +21,7 @@ jobs:
       run:
         working-directory: hw/haystack
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: true # hw/kicad-lib: symbols, footprints and 3D models
 
@@ -58,7 +58,7 @@ jobs:
           $K sch export pdf haystack.kicad_sch -o dist/haystack.pdf
           ls -la dist
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: hw-fab
           path: |
