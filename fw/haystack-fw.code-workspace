@@ -9,6 +9,9 @@
     "idf.port": "/dev/ttyACM0",
     "idf.openOcdConfigs": ["board/esp32h2-builtin.cfg"],
 
+    // fw/ and hw/ sit inside the haystack repo; let Source Control open it from a parent folder.
+    "git.openRepositoryInParentFolders": "always",
+
     // IntelliSense from the CMake compile database written by idf.py build.
     "C_Cpp.default.compileCommands": "${workspaceFolder:fw}/build/compile_commands.json",
     "C_Cpp.default.cStandard": "gnu17",
