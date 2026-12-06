@@ -1,0 +1,123 @@
+menu "Haystack"
+
+    choice HAYSTACK_BOARD
+        prompt "Board revision"
+        default HAYSTACK_BOARD_REV1
+        help
+            Selects the pin map in board.h and the OTA image type, so ZHA only offers
+            each board firmware built for it.
+
+        config HAYSTACK_BOARD_REV1
+            bool "Rev 1 as built (SW2 on GPIO2, no VBUS sense)"
+            help
+                SW2 on GPIO2 can't wake the chip with the peripheral power domain off,
+                so that domain stays on in light sleep.
+
+        config HAYSTACK_BOARD_REV1_MOD
+            bool "Rev 1 reworked to rev 2 (SW2 on GPIO9, VBUS sense on GPIO2)"
+            select PM_POWER_DOWN_PERIPHERAL_IN_LIGHT_SLEEP
+            help
+                Rev 1 with the rework in the "Rev 1 rework to rev 2" Outline page.
+                GPIO1 is under the module, so VBUS sense uses GPIO2 instead.
+
+        config HAYSTACK_BOARD_REV2
+            bool "Rev 2 (SW2 on GPIO9, VBUS sense on GPIO1)"
+            select PM_POWER_DOWN_PERIPHERAL_IN_LIGHT_SLEEP
+    endchoice
+
+    config HAYSTACK_BOARD_NAME
+        string
+        default "rev1" if HAYSTACK_BOARD_REV1
+        default "rev1-mod" if HAYSTACK_BOARD_REV1_MOD
+        default "rev2" if HAYSTACK_BOARD_REV2
+
+    menu "Identity"
+        config HAYSTACK_MANUFACTURER_NAME
+            string "Zigbee Basic ManufacturerName"
+            default "Haystack"
+            help
+                ZHA matches quirks and OTA images on ManufacturerName/ModelIdentifier.
+                Max 32 characters.
+
+        config HAYSTACK_MODEL_ID
+            string "Zigbee Basic ModelIdentifier"
+            default "haystack-climate"
+            help
+                Max 32 characters.
+
+        config HAYSTACK_ZB_MANUF_CODE
+            hex "Zigbee manufacturer code"
+            default 0x131B
+            help
+                Used in the node descriptor and the OTA image header.
+                0x131B is Espressif's code.
+
+        # No prompt: follows the board choice, so changing boards always changes it.
+        # High byte 'H'; low byte is the board: 0x10 rev 1, 0x11 rev 1 reworked, 0x20 rev 2.
+        config HAYSTACK_OTA_IMAGE_TYPE
+            hex
+            default 0x4810 if HAYSTACK_BOARD_REV1
+            default 0x4811 if HAYSTACK_BOARD_REV1_MOD
+            default 0x4820 if HAYSTACK_BOARD_REV2
+    endmenu
+
+    menu "Timing"
+        config HAYSTACK_MEASURE_INTERVAL_S
+            int "Measurement and report interval (seconds)"
+            range 10 3600
+            default 300
+
+        config HAYSTACK_POLL_INTERVAL_MS
+            int "Parent poll / keep-alive interval while idle (ms)"
+            range 1000 600000
+            default 7000
+            help
+                How often the end device polls its parent for queued messages.
+                Parents usually drop queued frames after ~7.7 s, so intervals longer
+                than that make the device miss commands from ZHA (configuration
+                and OTA notifications) until its next report.
+
+        config HAYSTACK_INTERVIEW_POLL_INTERVAL_MS
+            int "Poll interval right after joining (ms)"
+            range 100 5000
+            default 500
+
+        config HAYSTACK_INTERVIEW_WINDOW_S
+            int "How long to poll fast after joining (seconds)"
+            range 10 600
+            default 120
+            help
+                ZHA interviews the device and configures reporting right after it joins.
+                A sleeping device must stay responsive for that to succeed.
+
+        config HAYSTACK_OTA_QUERY_INTERVAL_MIN
+            int "OTA Query Next Image interval (minutes)"
+            range 10 10080
+            default 1440
+
+        config HAYSTACK_JOIN_ATTEMPTS
+            int "Network steering attempts before giving up"
+            range 1 100
+            default 10
+            help
+                After this many failed join attempts the device stops trying until SW2 is pressed.
+    endmenu
+
+    menu "Battery"
+        config HAYSTACK_BATTERY_CUTOFF_MV
+            int "Shutdown cell voltage (mV)"
+            range 2800 3600
+            default 3100
+            help
+                Below this voltage the firmware stops the radio and enters deep sleep
+                with no wake source, before the DW01A protector trips. Skipped while on
+                USB power (VBUS sense on rev 2 and reworked rev 1; on rev 1, while a USB
+                host is connected).
+
+        config HAYSTACK_BATTERY_EMPTY_ALERT_PCT
+            int "MAX17048 empty-alert threshold (%)"
+            range 1 32
+            default 5
+    endmenu
+
+endmenu

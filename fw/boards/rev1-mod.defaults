@@ -1,0 +1,2 @@
+# Board defaults for HAYSTACK_BOARD=rev1-mod (see tools/idf.sh)
+CONFIG_HAYSTACK_BOARD_REV1_MOD=y

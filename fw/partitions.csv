@@ -1,0 +1,9 @@
+# Name,   Type, SubType, Offset,  Size,  Flags
+# 4 MB flash (ESP32-H2-MINI-1U-H4S). Two equal app slots for Zigbee OTA;
+# there is no factory app, so the bootloader always runs ota_0 or ota_1.
+nvs,      data, nvs,     ,        0x6000,
+otadata,  data, ota,     ,        0x2000,
+phy_init, data, phy,     ,        0x1000,
+ota_0,    app,  ota_0,   ,        1792K,
+ota_1,    app,  ota_1,   ,        1792K,
+zb_fct,   data, fat,     ,        4K,

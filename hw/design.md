@@ -66,11 +66,12 @@
 
 ## Firmware
 
-- **Short-term option:** evaluate ESPHome for a quick Home Assistant integration.
-- **Long-term direction:** custom ESP-IDF firmware for control over low-power behavior.
-- Firmware and radio protocol choices must support the battery-life target, which is not yet defined.
+- **Decided:** custom ESP-IDF firmware (`idf.py`, no PlatformIO) running a Zigbee sleepy end device on `esp-zigbee-lib` 2.x; see [`fw/`](../fw/README.md).
+- **Home Assistant:** pairs with ZHA on the existing ZBT-2 coordinator; standard clusters (temperature, humidity, power configuration) need no quirk. Firmware updates go over Zigbee OTA through ZHA.
+- **Wake pins:** only GPIO7–14 can wake the ESP32-H2 from deep sleep, or from light sleep with peripherals powered down. On rev 1, SW2 (GPIO2) and the MAX17048 ALERT (GPIO3) can't, so the firmware keeps the peripheral domain on in light sleep. Rev 2 moves SW2 to GPIO9 (doubles as BOOT) and adds VBUS sense on GPIO1; reworked rev 1 boards use GPIO2 for VBUS sense. The firmware has a board option for each (`rev1`, `rev1-mod`, `rev2`).
+- Firmware choices must support the battery-life target, which is not yet defined.
 
 ## Open Decisions
 
-- Choose Zigbee or Thread based on Home Assistant compatibility, ecosystem needs, and power measurements.
+- ~~Choose Zigbee or Thread~~: Zigbee, because Home Assistant already runs ZHA on a ZBT-2 and has no Thread border router.
 - Set measurable battery-life, operating-environment, and enclosure-protection targets before final component selection.

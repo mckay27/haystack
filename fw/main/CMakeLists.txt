@@ -1,0 +1,22 @@
+idf_component_register(
+    SRCS
+        "app_main.c"
+        "button.c"
+        "ota.c"
+        "ota_file_parser.c"
+        "sensors.c"
+        "status_led.c"
+        "zb_device.c"
+    INCLUDE_DIRS "."
+    PRIV_REQUIRES
+        app_update
+        esp_app_format
+        esp_driver_gpio
+        esp_driver_i2c
+        esp_driver_usb_serial_jtag
+        esp_pm
+        esp_timer
+        nvs_flash
+        max17048
+        sht4x
+)

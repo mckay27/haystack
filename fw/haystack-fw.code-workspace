@@ -1,0 +1,96 @@
+{
+  "folders": [
+    { "name": "fw", "path": "." },
+    { "name": "hw", "path": "../hw" }
+  ],
+  "settings": {
+    // ESP-IDF extension: pick the install once with "ESP-IDF: Select Current ESP-IDF Version".
+    "idf.flashType": "UART",
+    "idf.port": "/dev/ttyACM0",
+    "idf.openOcdConfigs": ["board/esp32h2-builtin.cfg"],
+
+    // IntelliSense from the CMake compile database written by idf.py build.
+    "C_Cpp.default.compileCommands": "${workspaceFolder:fw}/build/compile_commands.json",
+    "C_Cpp.default.cStandard": "gnu17",
+    "C_Cpp.errorSquiggles": "enabledIfIncludesResolve",
+
+    "files.associations": {
+      "sdkconfig*": "properties",
+      "Kconfig*": "kconfig"
+    },
+    "files.watcherExclude": {
+      "**/build/**": true,
+      "**/managed_components/**": true
+    },
+    "search.exclude": {
+      "**/build": true,
+      "**/managed_components": true
+    }
+  },
+  "extensions": {
+    "recommendations": [
+      "espressif.esp-idf-extension",
+      "ms-vscode.cpptools"
+    ]
+  },
+  "tasks": {
+    "version": "2.0.0",
+    // tools/idf.sh loads ESP-IDF (active environment, $IDF_PATH, EIM, ~/esp/esp-idf) before running idf.py.
+    "options": { "cwd": "${workspaceFolder:fw}" },
+    "tasks": [
+      {
+        "label": "idf: build",
+        "type": "shell",
+        "command": "tools/idf.sh build",
+        "group": { "kind": "build", "isDefault": true },
+        "problemMatcher": { "base": "$gcc", "fileLocation": "absolute" }
+      },
+      {
+        "label": "idf: flash",
+        "type": "shell",
+        "command": "tools/idf.sh flash",
+        "problemMatcher": { "base": "$gcc", "fileLocation": "absolute" }
+      },
+      {
+        "label": "idf: monitor",
+        "type": "shell",
+        "command": "tools/idf.sh monitor",
+        "isBackground": true,
+        "problemMatcher": []
+      },
+      {
+        "label": "idf: flash + monitor",
+        "type": "shell",
+        "command": "tools/idf.sh flash monitor",
+        "isBackground": true,
+        "problemMatcher": { "base": "$gcc", "fileLocation": "absolute" }
+      },
+      {
+        "label": "idf: menuconfig",
+        "type": "shell",
+        "command": "tools/idf.sh menuconfig",
+        "presentation": { "focus": true, "panel": "dedicated" },
+        "problemMatcher": []
+      },
+      {
+        "label": "idf: erase flash",
+        "type": "shell",
+        "command": "tools/idf.sh erase-flash",
+        "problemMatcher": []
+      },
+      {
+        "label": "idf: fullclean",
+        "type": "shell",
+        "command": "tools/idf.sh fullclean",
+        "problemMatcher": []
+      },
+      {
+        "label": "ota: package image",
+        "type": "shell",
+        "command": "python3 tools/make_ota.py",
+        "dependsOn": "idf: build",
+        "problemMatcher": []
+      }
+    ]
+  }
+}

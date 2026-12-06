@@ -1,0 +1,8 @@
+## IDF Component Manager manifest
+dependencies:
+  idf:
+    # esp-zigbee-sdk recommends v5.5.6 and doesn't list 6.x as supported.
+    version: ">=5.5,<6"
+  # Espressif Zigbee stack (2.x API: ezb_*). 2.1.0 is built against ESP-IDF v5.5.6.
+  espressif/esp-zigbee-lib:
+    version: "~2.1.0"
