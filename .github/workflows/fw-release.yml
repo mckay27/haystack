@@ -1,0 +1,58 @@
+# On a tag fw-vX.Y.Z: build every board, then publish a GitHub release with the
+# OTA files, a merged index.json for ZHA, and full flash images for new boards.
+#
+# zigpy downloads index.json and the .ota files without logging in, so ZHA can only
+# use these release assets if the repository is public. For a private repository,
+# copy the assets to the Home Assistant host and use a z2m_local provider (fw/README.md).
+name: Firmware release
+
+on:
+  push:
+    tags: ["fw-v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  check-version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag matches fw/version.txt
+        run: |
+          want="fw-v$(cat fw/version.txt)"
+          if [[ "$GITHUB_REF_NAME" != "$want" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match fw/version.txt (expected $want)"
+            exit 1
+          fi
+
+  build:
+    needs: check-version
+    uses: ./.github/workflows/fw-build.yml
+    with:
+      ota-url-base: https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: fw-*
+          path: artifacts
+      - name: Merge index.json
+        run: |
+          mkdir dist
+          jq -s 'add | sort_by(.imageType)' artifacts/*/index.json > dist/index.json
+          cp artifacts/*/*.ota artifacts/*/*-full.bin dist/
+          ls -la dist
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Firmware ${GITHUB_REF_NAME#fw-}" \
+            --generate-notes

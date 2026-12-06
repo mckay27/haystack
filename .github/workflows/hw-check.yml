@@ -1,0 +1,78 @@
+# ERC and DRC for the KiCad design.
+#
+# The design is saved by KiCad nightly (10.99), which KiCad 10.0 can't open, and the
+# nightly containers on Docker Hub and GitLab are months old, so kicad-cli comes from
+# KiCad's nightly PPA. Once the design is on a stable release, switch to the
+# kicad/kicad:<version> container instead.
+#
+# The symbol and footprint libraries are in the private hw/kicad-lib submodule:
+# add a read-only deploy key to mckay27/kicad-lib and its private key to this
+# repository's secrets as KICAD_LIB_DEPLOY_KEY.
+name: Hardware check
+
+on:
+  push:
+    branches: [master]
+    paths: ["hw/**", ".github/workflows/hw-*.yml"]
+  pull_request:
+    paths: ["hw/**", ".github/workflows/hw-*.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: hw-check-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: hw/haystack
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out kicad-lib
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.KICAD_LIB_DEPLOY_KEY }}
+      - run: git submodule update --init --depth 1 ../kicad-lib
+
+      - name: Install KiCad nightly
+        run: |
+          sudo add-apt-repository -y ppa:kicad/kicad-dev-nightly
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends kicad-nightly
+          cli=$(command -v kicad-cli-nightly || ls /usr/lib/kicad-nightly/bin/kicad-cli)
+          echo "KICAD_CLI=$cli" >> "$GITHUB_ENV"
+          "$cli" version
+
+      - name: ERC
+        run: $KICAD_CLI sch erc haystack.kicad_sch --severity-error -o erc.rpt --exit-code-violations
+
+      - name: DRC (errors)
+        run: $KICAD_CLI pcb drc haystack.kicad_pcb --severity-error -o drc.rpt --exit-code-violations
+
+      # The schematic is ahead of the layout while rev 2 is being laid out, so the
+      # parity check reports without failing. Drop continue-on-error once they match.
+      - name: DRC (schematic parity, all severities)
+        continue-on-error: true
+        run: $KICAD_CLI pcb drc haystack.kicad_pcb --schematic-parity --severity-all -o drc-full.rpt --exit-code-violations
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### KiCad checks"
+            for f in erc.rpt drc.rpt drc-full.rpt; do
+              [[ -f $f ]] && echo "- \`$f\`: $(grep -E '^\*\* Found' "$f" | tr '\n' ' ')"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kicad-reports
+          path: hw/haystack/*.rpt
