@@ -4,10 +4,6 @@
 # nightly containers on Docker Hub and GitLab are months old, so kicad-cli comes from
 # KiCad's nightly PPA. Once the design is on a stable release, switch to the
 # kicad/kicad:<version> container instead.
-#
-# The symbol and footprint libraries are in the private hw/kicad-lib submodule:
-# add a read-only deploy key to mckay27/kicad-lib and its private key to this
-# repository's secrets as KICAD_LIB_DEPLOY_KEY.
 name: Hardware check
 
 on:
@@ -33,12 +29,8 @@ jobs:
         working-directory: hw/haystack
     steps:
       - uses: actions/checkout@v4
-
-      - name: Check out kicad-lib
-        uses: webfactory/ssh-agent@v0.9.0
         with:
-          ssh-private-key: ${{ secrets.KICAD_LIB_DEPLOY_KEY }}
-      - run: git submodule update --init --depth 1 ../kicad-lib
+          submodules: true # hw/kicad-lib: symbols, footprints and 3D models
 
       - name: Install KiCad nightly
         run: |

@@ -10,7 +10,7 @@ own image type, so ZHA only offers a board the image built for it.
 
     python tools/make_ota.py                          # build/haystack-<board>-<ver>.ota
     python tools/make_ota.py --build-dir build-rev2 --index dist/index.json \
-        --url-base https://github.com/<owner>/<repo>/releases/download/v<ver>
+        --url-base https://github.com/<owner>/<repo>/releases/download/fw-v<ver>
 
 --index merges into an existing index.json, replacing the entry with the same
 manufacturer code and image type, so one index can list every board.

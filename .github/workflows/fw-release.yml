@@ -1,9 +1,7 @@
 # On a tag fw-vX.Y.Z: build every board, then publish a GitHub release with the
 # OTA files, a merged index.json for ZHA, and full flash images for new boards.
-#
-# zigpy downloads index.json and the .ota files without logging in, so ZHA can only
-# use these release assets if the repository is public. For a private repository,
-# copy the assets to the Home Assistant host and use a z2m_local provider (fw/README.md).
+# The release is marked "latest", so ZHA's OTA provider can follow
+# releases/latest/download/index.json (hardware releases never take "latest").
 name: Firmware release
 
 on:
@@ -55,4 +53,4 @@ jobs:
           gh release create "$GITHUB_REF_NAME" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "Firmware ${GITHUB_REF_NAME#fw-}" \
-            --generate-notes
+            --generate-notes --latest

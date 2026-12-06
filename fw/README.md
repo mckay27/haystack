@@ -144,24 +144,24 @@ All of these are standard clusters, so ZHA creates the entities without a quirk.
    HAYSTACK_BOARD=rev1-mod tools/idf.sh build
    ```
    ```bash
-   python3 tools/make_ota.py --build-dir build-rev1-mod --index dist/index.json --url-base https://github.com/mckay27/haystack/releases/download/v0.1.0
+   python3 tools/make_ota.py --build-dir build-rev1-mod --index dist/index.json --url-base https://github.com/mckay27/haystack/releases/download/fw-v0.1.0
    ```
    This writes `build-<board>/haystack-<board>-<ver>.ota` and adds it to `dist/index.json`
    (Zigbee2MQTT format), replacing any older entry for that board.
-3. Host the `.ota` files and `index.json` where Home Assistant can fetch them **without
-   logging in**, and add the provider to ZHA in `configuration.yaml`:
+3. Publish them. Tagging `fw-vX.Y.Z` (matching `version.txt`) makes CI build every board and
+   publish a release with the `.ota` files and a merged `index.json` (see [CI](#ci)). Then add
+   the provider to ZHA once, in `configuration.yaml`:
    ```yaml
    zha:
      zigpy_config:
        ota:
          extra_providers:
            - type: z2m
-             url: https://example.com/haystack/index.json
+             url: https://github.com/mckay27/haystack/releases/latest/download/index.json
    ```
-   zigpy can't download release assets from a private GitHub repository, and this one is
-   private. Either publish the files somewhere public (a public repo's releases, GitHub Pages),
-   or copy `index.json` and the `.ota` files into one folder on the Home Assistant host and use
-   the local provider, which loads each entry's `path` (the file name) from beside the index:
+   To test an image before releasing it, copy `index.json` and the `.ota` files into one folder
+   on the Home Assistant host and use the local provider instead, which loads each entry's
+   `path` (the file name) from beside the index:
    ```yaml
            - type: z2m_local
              index_file: /config/zigpy_ota/index.json
@@ -182,8 +182,8 @@ bootloader returns to the previous slot on the next reset.
   `components/`, and uploads each board's `.ota` file and full flash image as artifacts.
 - `.github/workflows/fw-release.yml` runs on a `fw-vX.Y.Z` tag, which must match `version.txt`.
   It builds every board and publishes a release with the `.ota` files, a merged `index.json`
-  and the full flash images. ZHA can only download these if the repository is public (see
-  [OTA updates](#ota-updates)).
+  and the full flash images, marked as the latest release so the ZHA provider URL in
+  [OTA updates](#ota-updates) always finds the newest `index.json`.
 
 ## Known limitations
 

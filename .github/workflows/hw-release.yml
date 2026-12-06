@@ -1,6 +1,7 @@
 # On a tag hw-vX (or by hand): export JLCPCB Gerbers and drill files, the BOM and the
 # schematic PDF with the same options as hw/haystack/output/, and attach them to a release.
-# See hw-check.yml for why KiCad comes from the nightly PPA and for the deploy key.
+# See hw-check.yml for why KiCad comes from the nightly PPA. Hardware releases are never
+# marked "latest": releases/latest/download/index.json must always be the firmware's.
 name: Hardware release
 
 on:
@@ -21,12 +22,8 @@ jobs:
         working-directory: hw/haystack
     steps:
       - uses: actions/checkout@v4
-
-      - name: Check out kicad-lib
-        uses: webfactory/ssh-agent@v0.9.0
         with:
-          ssh-private-key: ${{ secrets.KICAD_LIB_DEPLOY_KEY }}
-      - run: git submodule update --init --depth 1 ../kicad-lib
+          submodules: true # hw/kicad-lib: symbols, footprints and 3D models
 
       - name: Install KiCad nightly
         run: |
@@ -73,4 +70,4 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" \
             dist/haystack-gerbers.zip dist/haystack-bom.csv dist/haystack.pdf \
-            --repo "$GITHUB_REPOSITORY" --title "Hardware ${GITHUB_REF_NAME#hw-}" --generate-notes
+            --repo "$GITHUB_REPOSITORY" --title "Hardware ${GITHUB_REF_NAME#hw-}" --generate-notes --latest=false
