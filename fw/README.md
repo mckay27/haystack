@@ -71,9 +71,15 @@ tools/idf.sh flash monitor
 ```
 
 The USB-C port is the console (USB Serial/JTAG, usually `/dev/ttyACM0`). While a USB host is
-connected the chip doesn't auto light-sleep, so logs and flashing keep working. If the chip
+connected the chip doesn't auto light-sleep, so logs and flashing keep working. After every
+boot it also stays awake for 10 s (`CONFIG_HAYSTACK_BOOT_AWAKE_S`), so the host has time to
+connect: the port stops working once the chip has light-slept. If the chip
 won't enter the bootloader, hold GPIO9 low and press SW3 (reset): on rev 2 and reworked rev 1
 that's SW2, on rev 1 short TP1 to GND.
+
+For bringup, `HAYSTACK_BOARD=rev1-bench` builds rev 1 with light sleep off
+(`CONFIG_HAYSTACK_BENCH_NO_LIGHT_SLEEP`), so the console stays up. Don't use it on battery, for
+sleep-current measurements or for OTA images: it has the same OTA image type as `rev1`.
 
 Firmware settings live under **Haystack** in `tools/idf.sh menuconfig`.
 

@@ -120,4 +120,23 @@ menu "Haystack"
             default 5
     endmenu
 
+    menu "Bringup"
+        config HAYSTACK_BENCH_NO_LIGHT_SLEEP
+            bool "Bench build: never enter light sleep"
+            default n
+            help
+                Keeps the chip awake so the USB console stays up through resets and
+                debugging. Drains the cell quickly: turn it off before measuring sleep
+                current or running on battery.
+
+        config HAYSTACK_BOOT_AWAKE_S
+            int "Stay awake after boot (seconds)"
+            depends on !HAYSTACK_BENCH_NO_LIGHT_SLEEP
+            range 1 60
+            default 10
+            help
+                Blocks light sleep this long after every boot, so a USB host has time to
+                connect. USB Serial/JTAG stops working once the chip has light-slept.
+    endmenu
+
 endmenu

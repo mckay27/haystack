@@ -1,0 +1,4 @@
+# Bench build for HAYSTACK_BOARD=rev1-bench (see tools/idf.sh): rev 1 with light
+# sleep off, so the USB console stays up during bringup. Not built by CI or released.
+CONFIG_HAYSTACK_BOARD_REV1=y
+CONFIG_HAYSTACK_BENCH_NO_LIGHT_SLEEP=y

@@ -177,8 +177,25 @@ void zb_device_set_ota_fast_poll_locked(bool downloading)
     apply_poll_interval_locked();
 }
 
+/* MAC capability flags in the node descriptor (Zigbee spec 2.3.2.3.6). */
+#define MAC_CAP_MAINS_POWERED    BIT2
+#define MAC_CAP_RX_ON_WHEN_IDLE  BIT3
+
+/* ZHA reads these flags in the interview: mains-powered means no battery entity. */
+static void log_power_flags(void)
+{
+    const ezb_af_node_desc_t *node = ezb_af_get_node_desc();
+    if (!node) {
+        return;
+    }
+    bool mains = node->mac_capability_flags & MAC_CAP_MAINS_POWERED;
+    ESP_LOGI(TAG, "Node descriptor: %s, receiver %s when idle (MAC flags 0x%02x)", mains ? "MAINS-powered" : "battery-powered",
+             (node->mac_capability_flags & MAC_CAP_RX_ON_WHEN_IDLE) ? "on" : "off", node->mac_capability_flags);
+}
+
 static void on_network_ready(bool new_join)
 {
+    log_power_flags();
     xEventGroupSetBits(s_events, JOINED_BIT);
     s_join_attempts   = 0;
     s_rejoin_attempts = 0;
@@ -384,6 +401,14 @@ static esp_err_t create_device(void)
     ESP_RETURN_ON_ERROR(ezb_zcl_power_config_cluster_desc_add_attr(power, EZB_ZCL_ATTR_POWER_CONFIG_BATTERY_SIZE_ID, &battery_size), TAG, "power");
     ESP_RETURN_ON_ERROR(ezb_zcl_power_config_cluster_desc_add_attr(power, EZB_ZCL_ATTR_POWER_CONFIG_BATTERY_QUANTITY_ID, &battery_qty), TAG, "power");
     ESP_RETURN_ON_ERROR(ezb_zcl_power_config_cluster_desc_add_attr(power, EZB_ZCL_ATTR_POWER_CONFIG_BATTERY_RATED_VOLTAGE_ID, &battery_rated), TAG, "power");
+    /*
+     * The ZCL makes BatteryVoltage read-only, so the stack refuses to report it
+     * (EZB_ERR_NOT_FOUND). ZHA configures reporting for it anyway: allow it.
+     */
+    ezb_zcl_attr_desc_t voltage_attr =
+        ezb_zcl_cluster_get_attr_desc(power, EZB_ZCL_ATTR_POWER_CONFIG_BATTERY_VOLTAGE_ID, EZB_ZCL_STD_MANUF_CODE);
+    ESP_RETURN_ON_FALSE(voltage_attr != EZB_INVALID_ZCL_ATTR_DESC, ESP_FAIL, TAG, "battery voltage attribute");
+    ESP_RETURN_ON_ERROR(ezb_zcl_attr_desc_set_access(voltage_attr, ezb_zcl_attr_desc_get_access(voltage_attr) | EZB_ZCL_ATTR_ACCESS_REPORTING), TAG, "power");
     ESP_RETURN_ON_ERROR(ezb_af_endpoint_add_cluster_desc(ep_desc, power), TAG, "power");
 
     /* Temperature: SHT41 range -40..125 C, units of 0.01 C */
@@ -422,6 +447,21 @@ static esp_err_t create_device(void)
     ESP_RETURN_ON_ERROR(ezb_af_device_desc_register(dev_desc), TAG, "register");
 
     ezb_af_node_desc_set_manuf_code(CONFIG_HAYSTACK_ZB_MANUF_CODE);
+
+    /*
+     * Declare battery power. USB isn't listed: it only powers the board on the bench,
+     * and ZHA creates no battery entity for a device that says it is mains-powered.
+     */
+    const ezb_af_node_power_desc_t power_desc = {
+        .current_power_mode         = EZB_AF_NODE_POWER_MODE_COME_ON_PERIODICALLY,
+        .available_power_sources    = EZB_AF_NODE_POWER_SOURCE_RECHARGEABLE_BATTERY,
+        .current_power_source       = EZB_AF_NODE_POWER_SOURCE_RECHARGEABLE_BATTERY,
+        .current_power_source_level = EZB_AF_NODE_POWER_SOURCE_LEVEL_100_PERCENT,
+    };
+    ezb_err_t err = ezb_af_set_node_power_desc(&power_desc);
+    if (err != EZB_ERR_NONE) {
+        ESP_LOGW(TAG, "Setting the power descriptor failed: 0x%04x", err);
+    }
     ezb_zcl_core_action_handler_register(zcl_core_action_handler);
     return ESP_OK;
 }
