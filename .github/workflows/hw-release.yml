@@ -5,6 +5,8 @@
 # Try run:   Actions -> Hardware release -> Run workflow. No release is made.
 #            Pull requests that change this workflow or its script also get a try run,
 #            which exports even if ERC/DRC report errors (hw-check.yml reports those).
+# Older tag: Run workflow with "tag" set builds that tag's board with this branch's
+#            export script, for tags from before this workflow. No release is made.
 #
 # Every run also keeps each output as its own unzipped artifact on the run's page:
 # Gerber zip, BOMs, positions, schematic PDF, interactive BOM, ERC and DRC reports.
@@ -26,6 +28,10 @@ on:
     paths: [".github/workflows/hw-release.yml", "scripts/export-fab.sh"]
   workflow_dispatch:
     inputs:
+      tag:
+        description: Hardware tag to build, e.g. hw-v1.0 (empty = the selected branch)
+        type: string
+        default: ""
       skip_checks:
         description: Export even if ERC/DRC report errors
         type: boolean
@@ -46,7 +52,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || '' }}
           submodules: true # hw/kicad-lib: symbols, footprints and 3D models
+
+      # The tag may predate the export script, so take it from the workflow's own commit.
+      - uses: actions/checkout@v7
+        if: inputs.tag
+        with:
+          path: .workflow-src
+      - name: Use the current export script
+        if: inputs.tag
+        run: |
+          mkdir -p scripts
+          cp .workflow-src/scripts/export-fab.sh scripts/
 
       - uses: actions/checkout@v7
         with:
@@ -55,8 +73,12 @@ jobs:
           path: .ibom
 
       - name: Work out label
+        env:
+          TAG: ${{ inputs.tag }}
         run: |
-          if [[ $GITHUB_REF_TYPE == tag ]]; then
+          if [[ -n $TAG ]]; then
+            label=haystack-${TAG#hw-}
+          elif [[ $GITHUB_REF_TYPE == tag ]]; then
             label=haystack-${GITHUB_REF_NAME#hw-}
           else
             label=haystack-${GITHUB_SHA::7}
@@ -139,7 +161,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Create release
-        if: github.ref_type == 'tag'
+        if: github.ref_type == 'tag' && !inputs.tag
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
