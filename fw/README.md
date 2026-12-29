@@ -9,7 +9,7 @@ updates over Zigbee.
 | Framework | ESP-IDF v5.5 (esp-zigbee-lib 2.1.0 targets v5.5.6), `idf.py` |
 | Zigbee stack | [`espressif/esp-zigbee-lib`](https://components.espressif.com/components/espressif/esp-zigbee-lib) 2.1.x (`ezb_*` API) |
 | Target | ESP32-H2-MINI-1U-H4S (4 MB flash) |
-| Status | Builds cleanly for all three boards on ESP-IDF v5.5.6; **not yet run on hardware** |
+| Status | Builds cleanly for all three boards on ESP-IDF v5.5.6; **runs on rev 1**, not yet tried on `rev1-mod` or `rev2` hardware |
 
 ## Layout
 
@@ -71,9 +71,15 @@ tools/idf.sh flash monitor
 ```
 
 The USB-C port is the console (USB Serial/JTAG, usually `/dev/ttyACM0`). While a USB host is
-connected the chip doesn't auto light-sleep, so logs and flashing keep working. If the chip
+connected the chip doesn't auto light-sleep, so logs and flashing keep working. After every
+boot it also stays awake for 10 s (`CONFIG_HAYSTACK_BOOT_AWAKE_S`), so the host has time to
+connect: the port stops working once the chip has light-slept. If the chip
 won't enter the bootloader, hold GPIO9 low and press SW3 (reset): on rev 2 and reworked rev 1
 that's SW2, on rev 1 short TP1 to GND.
+
+For bringup, `HAYSTACK_BOARD=rev1-bench` builds rev 1 with light sleep off
+(`CONFIG_HAYSTACK_BENCH_NO_LIGHT_SLEEP`), so the console stays up. Don't use it on battery, for
+sleep-current measurements or for OTA images: it has the same OTA image type as `rev1`.
 
 Firmware settings live under **Haystack** in `tools/idf.sh menuconfig`.
 
@@ -107,7 +113,7 @@ SW2 on GPIO2 couldn't wake the chip.
 | SW2 short press, joined | Measures and reports immediately | 1× green |
 | SW2 held 5 s | Factory reset: leaves the network, erases Zigbee state, reboots | red |
 | Removed in Home Assistant | Reboots factory new and searches again | 3× red |
-| Every 5 min (configurable) | SHT41 + MAX17048 read and the attributes updated (see reporting below) | — |
+| Every 60 s (`CONFIG_HAYSTACK_MEASURE_INTERVAL_S`) | SHT41 + MAX17048 read and the attributes updated (see reporting below) | — |
 | Identify in Home Assistant | Flashes for the requested time (Identify), or plays the requested effect | white, twice a second |
 | Parent router lost, or can't rejoin after a reboot | Rejoins with backoff: 5 s, 10 s, 20 s … every 15 min at most | — |
 | 60 s after joining, then daily | OTA Query Next Image to ZHA | cyan when a download starts |
@@ -116,7 +122,11 @@ SW2 on GPIO2 couldn't wake the chip.
 **Reporting.** Until ZHA configures reporting for an attribute, the firmware reports it to the
 coordinator itself after every measurement. Once ZHA has configured it (during the interview),
 the stack reports it using ZHA's intervals and change thresholds, and the firmware stays out of
-the way so nothing is sent twice. A button press and a fresh join always report everything.
+the way. A button press and a fresh join always report everything.
+
+Temperature is the exception: ZHA only asks for changes of 0.5 °C, so the firmware also sends it
+whenever it has moved 0.1 °C since its last report (`CONFIG_HAYSTACK_TEMP_REPORT_DELTA`, in
+0.01 °C; 0 turns this off). ZHA's own reports continue, so now and then a value is sent twice.
 
 Pair it like any Zigbee device: in Home Assistant, **Settings → Devices → Add device (Zigbee)**,
 then power the board or press SW2.
@@ -187,9 +197,13 @@ bootloader returns to the previous slot on the next reset.
 
 ## Known limitations
 
-- **Not run on hardware yet.** All three boards build without warnings on ESP-IDF v5.5.6
+- **Partly tested on hardware.** On rev 1, joining ZHA and the temperature, humidity and battery
+  readings in Home Assistant work. Sleep current, the battery cutoff, range and OTA are untested,
+  and `rev1-mod` and `rev2` haven't run on hardware. All three build without warnings on ESP-IDF v5.5.6
   (`sdkconfig.mbedtls_minimal` produces 12 expected "unknown kconfig symbol" warnings for its
-  ESP-IDF 6 section). Joining, reporting, sleep current and OTA are untested.
+  ESP-IDF 6 section).
+- **I2C bus stuck once.** During rev 1 bringup both I2C devices stopped responding once (`clear bus
+  failed`). It recovered, but the cause wasn't found.
 - **Rev 1 wake pins.** On the ESP32-H2 only GPIO7–14 can wake the chip from light sleep with the
   peripheral power domain off, or from deep sleep. On rev 1, SW2 (GPIO2) is outside that range,
   so the `rev1` build keeps the peripheral domain powered in light sleep, which costs sleep
@@ -203,8 +217,8 @@ bootloader returns to the previous slot on the next reset.
   data-poll period in 2.x, and that the Poll Control server doesn't override it after a
   check-in (`zb_device.c`, `TODO(hw)`).
 - **Battery entity in ZHA.** ZHA only creates the battery entity if the node descriptor says
-  the device isn't mains-powered. Check on the first pairing (device page → Zigbee info); if it
-  is missing, the stack is advertising mains power.
+  the device isn't mains-powered. Rev 1 does this correctly. The log shows the flags on joining
+  ("Node descriptor: ..."); after a firmware change to them, use Reconfigure in ZHA.
 - **Check on hardware:** that Identify arrives as a write of IdentifyTime (the library's docs
   only say it is delivered through the core action handler), that rejoining through BDB
   initialization works after the parent is lost, and that ZHA's reporting configuration shows

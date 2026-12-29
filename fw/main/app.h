@@ -30,7 +30,10 @@ bool      zb_device_is_joined(void);
 bool      zb_device_wait_joined(uint32_t timeout_ms);
 void      zb_device_request_join(void);
 void      zb_device_factory_reset(void);
-/* Set the attributes; report them unless ZHA has configured reporting, or always if `force`. */
+/*
+ * Set the attributes; report them unless ZHA has configured reporting, or always if `force`.
+ * Temperature is also reported after a change of CONFIG_HAYSTACK_TEMP_REPORT_DELTA.
+ */
 void      zb_device_publish(const app_measurement_t *m, bool force);
 /*
  * Poll the parent quickly for at least `seconds` from now (button press). The device

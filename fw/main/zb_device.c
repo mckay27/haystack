@@ -7,6 +7,7 @@
  *   Client: OTA Upgrade
  */
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "esp_app_desc.h"
@@ -42,6 +43,8 @@ static uintptr_t          s_commissioning_mode;
 static int                s_join_attempts;
 static int                s_rejoin_attempts;
 static bool               s_app_marked_valid;
+static bool               s_temp_sent_valid;
+static int16_t            s_temp_sent; /* 0.01 C, last temperature sent by report_attr() */
 
 /* ZCL character strings: first byte is the length. */
 static char s_manufacturer_name[33];
@@ -177,8 +180,25 @@ void zb_device_set_ota_fast_poll_locked(bool downloading)
     apply_poll_interval_locked();
 }
 
+/* MAC capability flags in the node descriptor (Zigbee spec 2.3.2.3.6). */
+#define MAC_CAP_MAINS_POWERED    BIT2
+#define MAC_CAP_RX_ON_WHEN_IDLE  BIT3
+
+/* ZHA reads these flags in the interview: mains-powered means no battery entity. */
+static void log_power_flags(void)
+{
+    const ezb_af_node_desc_t *node = ezb_af_get_node_desc();
+    if (!node) {
+        return;
+    }
+    bool mains = node->mac_capability_flags & MAC_CAP_MAINS_POWERED;
+    ESP_LOGI(TAG, "Node descriptor: %s, receiver %s when idle (MAC flags 0x%02x)", mains ? "MAINS-powered" : "battery-powered",
+             (node->mac_capability_flags & MAC_CAP_RX_ON_WHEN_IDLE) ? "on" : "off", node->mac_capability_flags);
+}
+
 static void on_network_ready(bool new_join)
 {
+    log_power_flags();
     xEventGroupSetBits(s_events, JOINED_BIT);
     s_join_attempts   = 0;
     s_rejoin_attempts = 0;
@@ -384,6 +404,14 @@ static esp_err_t create_device(void)
     ESP_RETURN_ON_ERROR(ezb_zcl_power_config_cluster_desc_add_attr(power, EZB_ZCL_ATTR_POWER_CONFIG_BATTERY_SIZE_ID, &battery_size), TAG, "power");
     ESP_RETURN_ON_ERROR(ezb_zcl_power_config_cluster_desc_add_attr(power, EZB_ZCL_ATTR_POWER_CONFIG_BATTERY_QUANTITY_ID, &battery_qty), TAG, "power");
     ESP_RETURN_ON_ERROR(ezb_zcl_power_config_cluster_desc_add_attr(power, EZB_ZCL_ATTR_POWER_CONFIG_BATTERY_RATED_VOLTAGE_ID, &battery_rated), TAG, "power");
+    /*
+     * The ZCL makes BatteryVoltage read-only, so the stack refuses to report it
+     * (EZB_ERR_NOT_FOUND). ZHA configures reporting for it anyway: allow it.
+     */
+    ezb_zcl_attr_desc_t voltage_attr =
+        ezb_zcl_cluster_get_attr_desc(power, EZB_ZCL_ATTR_POWER_CONFIG_BATTERY_VOLTAGE_ID, EZB_ZCL_STD_MANUF_CODE);
+    ESP_RETURN_ON_FALSE(voltage_attr != EZB_INVALID_ZCL_ATTR_DESC, ESP_FAIL, TAG, "battery voltage attribute");
+    ESP_RETURN_ON_ERROR(ezb_zcl_attr_desc_set_access(voltage_attr, ezb_zcl_attr_desc_get_access(voltage_attr) | EZB_ZCL_ATTR_ACCESS_REPORTING), TAG, "power");
     ESP_RETURN_ON_ERROR(ezb_af_endpoint_add_cluster_desc(ep_desc, power), TAG, "power");
 
     /* Temperature: SHT41 range -40..125 C, units of 0.01 C */
@@ -422,6 +450,21 @@ static esp_err_t create_device(void)
     ESP_RETURN_ON_ERROR(ezb_af_device_desc_register(dev_desc), TAG, "register");
 
     ezb_af_node_desc_set_manuf_code(CONFIG_HAYSTACK_ZB_MANUF_CODE);
+
+    /*
+     * Declare battery power. USB isn't listed: it only powers the board on the bench,
+     * and ZHA creates no battery entity for a device that says it is mains-powered.
+     */
+    const ezb_af_node_power_desc_t power_desc = {
+        .current_power_mode         = EZB_AF_NODE_POWER_MODE_COME_ON_PERIODICALLY,
+        .available_power_sources    = EZB_AF_NODE_POWER_SOURCE_RECHARGEABLE_BATTERY,
+        .current_power_source       = EZB_AF_NODE_POWER_SOURCE_RECHARGEABLE_BATTERY,
+        .current_power_source_level = EZB_AF_NODE_POWER_SOURCE_LEVEL_100_PERCENT,
+    };
+    ezb_err_t err = ezb_af_set_node_power_desc(&power_desc);
+    if (err != EZB_ERR_NONE) {
+        ESP_LOGW(TAG, "Setting the power descriptor failed: 0x%04x", err);
+    }
     ezb_zcl_core_action_handler_register(zcl_core_action_handler);
     return ESP_OK;
 }
@@ -533,13 +576,14 @@ void zb_device_factory_reset(void)
  * Send a report straight to the coordinator. Once ZHA has configured reporting
  * for an attribute, the stack reports it by itself using ZHA's thresholds, so a
  * report from here would be a duplicate; then only `force` (button press, just
- * joined) sends one anyway.
+ * joined, temperature moved by CONFIG_HAYSTACK_TEMP_REPORT_DELTA) sends one anyway.
+ * Returns true if a report was handed to the stack.
  */
-static void report_attr(uint16_t cluster_id, uint16_t attr_id, bool force)
+static bool report_attr(uint16_t cluster_id, uint16_t attr_id, bool force)
 {
     if (!force && ezb_zcl_reporting_info_find(HAYSTACK_ENDPOINT, cluster_id, EZB_ZCL_CLUSTER_SERVER, attr_id,
                                               EZB_ZCL_STD_MANUF_CODE) != EZB_ZCL_INVALID_REPORTING_INFO) {
-        return;
+        return false;
     }
     const ezb_zcl_report_attr_cmd_t cmd = {
         .cmd_ctrl =
@@ -555,7 +599,16 @@ static void report_attr(uint16_t cluster_id, uint16_t attr_id, bool force)
     ezb_err_t err = ezb_zcl_report_attr_cmd_req(&cmd);
     if (err != EZB_ERR_NONE) {
         ESP_LOGW(TAG, "Report 0x%04x/0x%04x failed: 0x%04x", cluster_id, attr_id, err);
+        return false;
     }
+    return true;
+}
+
+/* True once the temperature has moved far enough from the last one sent from here. */
+static bool temp_change_due(int16_t temp)
+{
+    return CONFIG_HAYSTACK_TEMP_REPORT_DELTA > 0 &&
+           (!s_temp_sent_valid || abs(temp - s_temp_sent) >= CONFIG_HAYSTACK_TEMP_REPORT_DELTA);
 }
 
 static void set_attr(uint16_t cluster_id, uint16_t attr_id, void *value)
@@ -580,7 +633,11 @@ void zb_device_publish(const app_measurement_t *m, bool force)
         uint16_t rh   = (uint16_t)lroundf(m->humidity_pct * 100.0f);
         set_attr(EZB_ZCL_CLUSTER_ID_TEMPERATURE_MEASUREMENT, EZB_ZCL_ATTR_TEMPERATURE_MEASUREMENT_MEASURED_VALUE_ID, &temp);
         set_attr(EZB_ZCL_CLUSTER_ID_REL_HUMIDITY_MEASUREMENT, EZB_ZCL_ATTR_REL_HUMIDITY_MEASUREMENT_MEASURED_VALUE_ID, &rh);
-        report_attr(EZB_ZCL_CLUSTER_ID_TEMPERATURE_MEASUREMENT, EZB_ZCL_ATTR_TEMPERATURE_MEASUREMENT_MEASURED_VALUE_ID, force);
+        if (report_attr(EZB_ZCL_CLUSTER_ID_TEMPERATURE_MEASUREMENT, EZB_ZCL_ATTR_TEMPERATURE_MEASUREMENT_MEASURED_VALUE_ID,
+                        force || temp_change_due(temp))) {
+            s_temp_sent       = temp;
+            s_temp_sent_valid = true;
+        }
         report_attr(EZB_ZCL_CLUSTER_ID_REL_HUMIDITY_MEASUREMENT, EZB_ZCL_ATTR_REL_HUMIDITY_MEASUREMENT_MEASURED_VALUE_ID, force);
     }
 
