@@ -65,7 +65,17 @@ menu "Haystack"
         config HAYSTACK_MEASURE_INTERVAL_S
             int "Measurement and report interval (seconds)"
             range 10 3600
-            default 300
+            default 60
+
+        config HAYSTACK_TEMP_REPORT_DELTA
+            int "Report temperature after a change of (0.01 C)"
+            range 0 500
+            default 10
+            help
+                Sends the temperature once it has moved this far since the firmware last
+                sent it, even if ZHA's own threshold (0.5 C) would hold it back. Checked
+                at each measurement. Below about 5 it mostly reports sensor noise.
+                0 leaves it to ZHA's settings.
 
         config HAYSTACK_POLL_INTERVAL_MS
             int "Parent poll / keep-alive interval while idle (ms)"

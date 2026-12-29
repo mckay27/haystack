@@ -7,6 +7,7 @@
  *   Client: OTA Upgrade
  */
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "esp_app_desc.h"
@@ -42,6 +43,8 @@ static uintptr_t          s_commissioning_mode;
 static int                s_join_attempts;
 static int                s_rejoin_attempts;
 static bool               s_app_marked_valid;
+static bool               s_temp_sent_valid;
+static int16_t            s_temp_sent; /* 0.01 C, last temperature sent by report_attr() */
 
 /* ZCL character strings: first byte is the length. */
 static char s_manufacturer_name[33];
@@ -573,13 +576,14 @@ void zb_device_factory_reset(void)
  * Send a report straight to the coordinator. Once ZHA has configured reporting
  * for an attribute, the stack reports it by itself using ZHA's thresholds, so a
  * report from here would be a duplicate; then only `force` (button press, just
- * joined) sends one anyway.
+ * joined, temperature moved by CONFIG_HAYSTACK_TEMP_REPORT_DELTA) sends one anyway.
+ * Returns true if a report was handed to the stack.
  */
-static void report_attr(uint16_t cluster_id, uint16_t attr_id, bool force)
+static bool report_attr(uint16_t cluster_id, uint16_t attr_id, bool force)
 {
     if (!force && ezb_zcl_reporting_info_find(HAYSTACK_ENDPOINT, cluster_id, EZB_ZCL_CLUSTER_SERVER, attr_id,
                                               EZB_ZCL_STD_MANUF_CODE) != EZB_ZCL_INVALID_REPORTING_INFO) {
-        return;
+        return false;
     }
     const ezb_zcl_report_attr_cmd_t cmd = {
         .cmd_ctrl =
@@ -595,7 +599,16 @@ static void report_attr(uint16_t cluster_id, uint16_t attr_id, bool force)
     ezb_err_t err = ezb_zcl_report_attr_cmd_req(&cmd);
     if (err != EZB_ERR_NONE) {
         ESP_LOGW(TAG, "Report 0x%04x/0x%04x failed: 0x%04x", cluster_id, attr_id, err);
+        return false;
     }
+    return true;
+}
+
+/* True once the temperature has moved far enough from the last one sent from here. */
+static bool temp_change_due(int16_t temp)
+{
+    return CONFIG_HAYSTACK_TEMP_REPORT_DELTA > 0 &&
+           (!s_temp_sent_valid || abs(temp - s_temp_sent) >= CONFIG_HAYSTACK_TEMP_REPORT_DELTA);
 }
 
 static void set_attr(uint16_t cluster_id, uint16_t attr_id, void *value)
@@ -620,7 +633,11 @@ void zb_device_publish(const app_measurement_t *m, bool force)
         uint16_t rh   = (uint16_t)lroundf(m->humidity_pct * 100.0f);
         set_attr(EZB_ZCL_CLUSTER_ID_TEMPERATURE_MEASUREMENT, EZB_ZCL_ATTR_TEMPERATURE_MEASUREMENT_MEASURED_VALUE_ID, &temp);
         set_attr(EZB_ZCL_CLUSTER_ID_REL_HUMIDITY_MEASUREMENT, EZB_ZCL_ATTR_REL_HUMIDITY_MEASUREMENT_MEASURED_VALUE_ID, &rh);
-        report_attr(EZB_ZCL_CLUSTER_ID_TEMPERATURE_MEASUREMENT, EZB_ZCL_ATTR_TEMPERATURE_MEASUREMENT_MEASURED_VALUE_ID, force);
+        if (report_attr(EZB_ZCL_CLUSTER_ID_TEMPERATURE_MEASUREMENT, EZB_ZCL_ATTR_TEMPERATURE_MEASUREMENT_MEASURED_VALUE_ID,
+                        force || temp_change_due(temp))) {
+            s_temp_sent       = temp;
+            s_temp_sent_valid = true;
+        }
         report_attr(EZB_ZCL_CLUSTER_ID_REL_HUMIDITY_MEASUREMENT, EZB_ZCL_ATTR_REL_HUMIDITY_MEASUREMENT_MEASURED_VALUE_ID, force);
     }
 

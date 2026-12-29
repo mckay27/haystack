@@ -113,7 +113,7 @@ SW2 on GPIO2 couldn't wake the chip.
 | SW2 short press, joined | Measures and reports immediately | 1× green |
 | SW2 held 5 s | Factory reset: leaves the network, erases Zigbee state, reboots | red |
 | Removed in Home Assistant | Reboots factory new and searches again | 3× red |
-| Every 5 min (configurable) | SHT41 + MAX17048 read and the attributes updated (see reporting below) | — |
+| Every 60 s (`CONFIG_HAYSTACK_MEASURE_INTERVAL_S`) | SHT41 + MAX17048 read and the attributes updated (see reporting below) | — |
 | Identify in Home Assistant | Flashes for the requested time (Identify), or plays the requested effect | white, twice a second |
 | Parent router lost, or can't rejoin after a reboot | Rejoins with backoff: 5 s, 10 s, 20 s … every 15 min at most | — |
 | 60 s after joining, then daily | OTA Query Next Image to ZHA | cyan when a download starts |
@@ -122,7 +122,11 @@ SW2 on GPIO2 couldn't wake the chip.
 **Reporting.** Until ZHA configures reporting for an attribute, the firmware reports it to the
 coordinator itself after every measurement. Once ZHA has configured it (during the interview),
 the stack reports it using ZHA's intervals and change thresholds, and the firmware stays out of
-the way so nothing is sent twice. A button press and a fresh join always report everything.
+the way. A button press and a fresh join always report everything.
+
+Temperature is the exception: ZHA only asks for changes of 0.5 °C, so the firmware also sends it
+whenever it has moved 0.1 °C since its last report (`CONFIG_HAYSTACK_TEMP_REPORT_DELTA`, in
+0.01 °C; 0 turns this off). ZHA's own reports continue, so now and then a value is sent twice.
 
 Pair it like any Zigbee device: in Home Assistant, **Settings → Devices → Add device (Zigbee)**,
 then power the board or press SW2.
