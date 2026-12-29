@@ -1,9 +1,7 @@
 # ERC and DRC for the KiCad design.
 #
-# The design is saved by KiCad nightly (10.99), which KiCad 10.0 can't open, and the
-# nightly containers on Docker Hub and GitLab are months old, so kicad-cli comes from
-# KiCad's nightly PPA. Once the design is on a stable release, switch to the
-# kicad/kicad:<version> container instead.
+# The design needs KiCad 11, so this runs in the official KiCad 11 release candidate
+# image. Move to kicad/kicad:11.0.0 here and in hw-release.yml once that is out.
 name: Hardware check
 
 on:
@@ -24,37 +22,34 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    container:
+      image: kicad/kicad:11.0.0-rc1 # keep in step with hw-release.yml
+      options: --user root
+    env:
+      KICAD_CONFIG_HOME: /home/kicad/.config/kicad # the image's own library tables
     defaults:
       run:
+        shell: bash
         working-directory: hw/haystack
     steps:
       - uses: actions/checkout@v7
         with:
           submodules: true # hw/kicad-lib: symbols, footprints and 3D models
 
-      - name: Install KiCad nightly
-        run: |
-          sudo add-apt-repository -y ppa:kicad/kicad-dev-nightly
-          # The Ubuntu 26.04 runner uses APT's amd64v3 variant, and the PPA's amd64v3 index
-          # lists only the architecture-independent packages; read its plain amd64 index.
-          sudo sed -i '/^Types:/a Architectures: amd64' /etc/apt/sources.list.d/kicad-ubuntu-kicad-dev-nightly-*.sources
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends kicad-nightly
-          cli=$(command -v kicad-cli-nightly || ls /usr/lib/kicad-nightly/bin/kicad-cli)
-          echo "KICAD_CLI=$cli" >> "$GITHUB_ENV"
-          "$cli" version
+      - name: KiCad version
+        run: kicad-cli version
 
       - name: ERC
-        run: $KICAD_CLI sch erc haystack.kicad_sch --severity-error -o erc.rpt --exit-code-violations
+        run: kicad-cli sch erc haystack.kicad_sch --severity-error -o erc.rpt --exit-code-violations
 
       - name: DRC (errors)
-        run: $KICAD_CLI pcb drc haystack.kicad_pcb --severity-error -o drc.rpt --exit-code-violations
+        run: kicad-cli pcb drc haystack.kicad_pcb --severity-error -o drc.rpt --exit-code-violations
 
       # The schematic is ahead of the layout while rev 2 is being laid out, so the
       # parity check reports without failing. Drop continue-on-error once they match.
       - name: DRC (schematic parity, all severities)
         continue-on-error: true
-        run: $KICAD_CLI pcb drc haystack.kicad_pcb --schematic-parity --severity-all -o drc-full.rpt --exit-code-violations
+        run: kicad-cli pcb drc haystack.kicad_pcb --schematic-parity --severity-all -o drc-full.rpt --exit-code-violations
 
       - name: Summary
         if: always()
