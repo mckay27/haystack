@@ -9,7 +9,7 @@ updates over Zigbee.
 | Framework | ESP-IDF v5.5 (esp-zigbee-lib 2.1.0 targets v5.5.6), `idf.py` |
 | Zigbee stack | [`espressif/esp-zigbee-lib`](https://components.espressif.com/components/espressif/esp-zigbee-lib) 2.1.x (`ezb_*` API) |
 | Target | ESP32-H2-MINI-1U-H4S (4 MB flash) |
-| Status | Builds cleanly for all three boards on ESP-IDF v5.5.6; **not yet run on hardware** |
+| Status | Builds cleanly for all three boards on ESP-IDF v5.5.6; **runs on rev 1**, not yet tried on `rev1-mod` or `rev2` hardware |
 
 ## Layout
 
@@ -197,9 +197,13 @@ bootloader returns to the previous slot on the next reset.
 
 ## Known limitations
 
-- **Not run on hardware yet.** All three boards build without warnings on ESP-IDF v5.5.6
+- **Partly tested on hardware.** On rev 1, joining ZHA and the temperature, humidity and battery
+  readings in Home Assistant work. Sleep current, the battery cutoff, range and OTA are untested,
+  and `rev1-mod` and `rev2` haven't run on hardware. All three build without warnings on ESP-IDF v5.5.6
   (`sdkconfig.mbedtls_minimal` produces 12 expected "unknown kconfig symbol" warnings for its
-  ESP-IDF 6 section). Joining, reporting, sleep current and OTA are untested.
+  ESP-IDF 6 section).
+- **I2C bus stuck once.** During rev 1 bringup both I2C devices stopped responding once (`clear bus
+  failed`). It recovered, but the cause wasn't found.
 - **Rev 1 wake pins.** On the ESP32-H2 only GPIO7–14 can wake the chip from light sleep with the
   peripheral power domain off, or from deep sleep. On rev 1, SW2 (GPIO2) is outside that range,
   so the `rev1` build keeps the peripheral domain powered in light sleep, which costs sleep
@@ -213,8 +217,8 @@ bootloader returns to the previous slot on the next reset.
   data-poll period in 2.x, and that the Poll Control server doesn't override it after a
   check-in (`zb_device.c`, `TODO(hw)`).
 - **Battery entity in ZHA.** ZHA only creates the battery entity if the node descriptor says
-  the device isn't mains-powered. Check on the first pairing (device page → Zigbee info); if it
-  is missing, the stack is advertising mains power.
+  the device isn't mains-powered. Rev 1 does this correctly. The log shows the flags on joining
+  ("Node descriptor: ..."); after a firmware change to them, use Reconfigure in ZHA.
 - **Check on hardware:** that Identify arrives as a write of IdentifyTime (the library's docs
   only say it is delivered through the core action handler), that rejoining through BDB
   initialization works after the parent is lost, and that ZHA's reporting configuration shows
