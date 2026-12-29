@@ -1,76 +1,148 @@
-# On a tag hw-vX (or by hand): export JLCPCB Gerbers and drill files, the BOM and the
-# schematic PDF with the same options as hw/haystack/output/, and attach them to a release.
-# See hw-check.yml for why KiCad comes from the nightly PPA. Hardware releases are never
-# marked "latest": releases/latest/download/index.json must always be the firmware's.
+# Builds the fabrication outputs for the board and attaches them to a GitHub release.
+#
+# Release:   push a tag named hw-v<version>, e.g.
+#              git tag -a hw-v1.0 -m "Haystack hardware v1.0" && git push origin hw-v1.0
+# Try run:   Actions -> Hardware release -> Run workflow. No release is made.
+#            Pull requests that change this workflow or its script also get a try run,
+#            which exports even if ERC/DRC report errors (hw-check.yml reports those).
+#
+# Every run also keeps each output as its own unzipped artifact on the run's page:
+# Gerber zip, BOMs, positions, schematic PDF, interactive BOM, ERC and DRC reports.
+#
+# The design needs KiCad 11. InteractiveHtmlBom needs the pcbnew Python module, which
+# KiCad 11 removed, so it runs in the KiCad 10 image on a copy of the board that KiCad 11
+# saved in the older format. Everything sent to the fab comes from KiCad 11. Once
+# InteractiveHtmlBom supports KiCad 11, the copy and the second image can go:
+# https://github.com/openscopeproject/InteractiveHtmlBom/pull/555
+#
+# Hardware releases are never marked "latest": releases/latest/download/index.json must
+# always be the firmware's.
 name: Hardware release
 
 on:
   push:
     tags: ["hw-v*"]
+  pull_request:
+    paths: [".github/workflows/hw-release.yml", "scripts/export-fab.sh"]
   workflow_dispatch:
+    inputs:
+      skip_checks:
+        description: Export even if ERC/DRC report errors
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+env:
+  KICAD_IMAGE: kicad/kicad:11.0.0-rc1 # keep in step with hw-check.yml
+  IBOM_KICAD_IMAGE: kicad/kicad:10.0.9
+
 jobs:
-  export:
+  fab:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    defaults:
-      run:
-        working-directory: hw/haystack
     steps:
       - uses: actions/checkout@v7
         with:
           submodules: true # hw/kicad-lib: symbols, footprints and 3D models
 
-      - name: Install KiCad nightly
-        run: |
-          sudo add-apt-repository -y ppa:kicad/kicad-dev-nightly
-          # The Ubuntu 26.04 runner uses APT's amd64v3 variant, and the PPA's amd64v3 index
-          # lists only the architecture-independent packages; read its plain amd64 index.
-          sudo sed -i '/^Types:/a Architectures: amd64' /etc/apt/sources.list.d/kicad-ubuntu-kicad-dev-nightly-*.sources
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends kicad-nightly zip
-          cli=$(command -v kicad-cli-nightly || ls /usr/lib/kicad-nightly/bin/kicad-cli)
-          echo "KICAD_CLI=$cli" >> "$GITHUB_ENV"
-          "$cli" version
-
-      - name: DRC must be clean
-        run: $KICAD_CLI pcb drc haystack.kicad_pcb --severity-error -o drc.rpt --exit-code-violations
-
-      - name: Export
-        run: |
-          K="$KICAD_CLI"
-          G=dist/gerbers
-          mkdir -p "$G"
-          $K pcb export gerbers haystack.kicad_pcb -o "$G/" \
-            -l F.Cu,B.Cu,F.Silkscreen,B.Silkscreen,F.Mask,B.Mask,F.Paste,B.Paste,Edge.Cuts \
-            --no-x2 --no-netlist --subtract-soldermask --check-zones
-          $K pcb export drill haystack.kicad_pcb -o "$G/" --format excellon --drill-origin absolute \
-            --excellon-zeros-format decimal -u mm --excellon-separate-th --generate-map --map-format gerberx2
-          (cd "$G" && zip -q -X ../haystack-gerbers.zip ./* -x '*drl_map*')
-          $K sch export bom haystack.kicad_sch -o dist/haystack-bom.csv \
-            --fields 'Reference,${QUANTITY},Value,Footprint,Manufacturer_1,MPN_1,Supplier_1_1,SPN_1_1,InvenTree' \
-            --labels 'Reference,Qty,Value,Footprint,Manufacturer,MPN,Supplier,Supplier PN,InvenTree ID' \
-            --group-by 'Value,Footprint,MPN_1' --exclude-dnp
-          $K sch export pdf haystack.kicad_sch -o dist/haystack.pdf
-          ls -la dist
-
-      - uses: actions/upload-artifact@v7
+      - uses: actions/checkout@v7
         with:
-          name: hw-fab
-          path: |
-            hw/haystack/dist/haystack-gerbers.zip
-            hw/haystack/dist/haystack-bom.csv
-            hw/haystack/dist/haystack.pdf
+          repository: openscopeproject/InteractiveHtmlBom
+          ref: v2.13.0
+          path: .ibom
 
-      - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Work out label
+        run: |
+          if [[ $GITHUB_REF_TYPE == tag ]]; then
+            label=haystack-${GITHUB_REF_NAME#hw-}
+          else
+            label=haystack-${GITHUB_SHA::7}
+          fi
+          echo "LABEL=$label" >> "$GITHUB_ENV"
+
+      # The containers run as root to write to the workspace; KICAD_CONFIG_HOME points
+      # KiCad at the image's own library tables.
+      - name: Export fabrication outputs
+        env:
+          SKIP_CHECKS: ${{ (inputs.skip_checks || github.event_name == 'pull_request') && '1' || '' }}
+        run: |
+          docker run --rm --user root -v "$PWD:/work" -w /work \
+            -e KICAD_CONFIG_HOME=/home/kicad/.config/kicad -e SKIP_CHECKS \
+            "$KICAD_IMAGE" bash scripts/export-fab.sh fab "$LABEL"
+
+      - name: Export interactive BOM
+        run: |
+          docker run --rm --user root -v "$PWD:/work" -w /work \
+            -e KICAD_CONFIG_HOME=/home/kicad/.config/kicad -e INTERACTIVE_HTML_BOM_NO_DISPLAY=1 \
+            "$IBOM_KICAD_IMAGE" python3 .ibom/InteractiveHtmlBom/generate_interactive_bom.py \
+            --no-browser --dest-dir /work/fab --name-format "$LABEL-ibom" \
+            --include-tracks --include-nets \
+            --extra-data-file fab/ibom-src/haystack.kicad_pcb --extra-fields MPN_1 \
+            --dnp-field kicad_dnp \
+            fab/ibom-src/haystack.kicad_pcb
+          test -s "fab/$LABEL-ibom.html"
+
+      # One unzipped artifact per file; each is named after its file.
+      # The reports are kept even when the checks fail, to see why.
+      - name: Keep Gerber zip
+        uses: actions/upload-artifact@v7
+        with:
+          path: fab/${{ env.LABEL }}-gerbers.zip
+          archive: false
+          if-no-files-found: error
+      - name: Keep BOM
+        uses: actions/upload-artifact@v7
+        with:
+          path: fab/${{ env.LABEL }}-bom.csv
+          archive: false
+          if-no-files-found: error
+      - name: Keep InvenTree BOM
+        uses: actions/upload-artifact@v7
+        with:
+          path: fab/${{ env.LABEL }}-inventree-bom.csv
+          archive: false
+          if-no-files-found: error
+      - name: Keep positions
+        uses: actions/upload-artifact@v7
+        with:
+          path: fab/${{ env.LABEL }}-positions.csv
+          archive: false
+          if-no-files-found: error
+      - name: Keep schematic PDF
+        uses: actions/upload-artifact@v7
+        with:
+          path: fab/${{ env.LABEL }}-schematic.pdf
+          archive: false
+          if-no-files-found: error
+      - name: Keep interactive BOM
+        uses: actions/upload-artifact@v7
+        with:
+          path: fab/${{ env.LABEL }}-ibom.html
+          archive: false
+          if-no-files-found: error
+      - name: Keep ERC report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          path: fab/reports/${{ env.LABEL }}-erc.rpt
+          archive: false
+          if-no-files-found: ignore
+      - name: Keep DRC report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          path: fab/reports/${{ env.LABEL }}-drc.rpt
+          archive: false
+          if-no-files-found: ignore
+
+      - name: Create release
+        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
-            dist/haystack-gerbers.zip dist/haystack-bom.csv dist/haystack.pdf \
-            --repo "$GITHUB_REPOSITORY" --title "Hardware ${GITHUB_REF_NAME#hw-}" --generate-notes --latest=false
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "Hardware ${GITHUB_REF_NAME#hw-}" --generate-notes --latest=false \
+            fab/*.zip fab/*.csv fab/*.pdf fab/*.html fab/reports/*.rpt
